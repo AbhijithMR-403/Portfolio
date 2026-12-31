@@ -4,10 +4,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        ground: '#e9ecef',
-        ink: '#14171b',
-        soft: '#4c545e',
-        signal: '#f4570b',
+        ground: '#e6b67f',
+        ink: '#1f1511',
+        soft: '#573420',
+        signal: '#b03a17',
       },
       fontFamily: { sans: ['"Archivo Variable"', 'system-ui', 'sans-serif'] },
     },
