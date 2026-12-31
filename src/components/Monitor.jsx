@@ -19,21 +19,17 @@ function message({ health, running, restartIn, restartedBy }, still) {
   return 'All workers are keeping up with new events.'
 }
 
-export default function Monitor({ counts, still, onStop, onRestart, onRebuild }) {
+export default function Monitor({ counts, reads, still, onStop, onRestart, onRebuild }) {
   const { health, history, queued, received, stored, moving, running } = counts
   const down = running < WORKERS
   const alert = health === 'alert'
   const line = history.map((q, i) => `${x(i, history.length).toFixed(1)},${y(q).toFixed(1)}`).join(' ')
   const cannotStop = running === 0 || health === 'recovering'
   return (
-    <section aria-label="Queue monitoring" className="rounded-xl bg-ink p-4 text-white sm:p-5">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-semibold">Queue monitoring</h2>
-        <p className={`rounded-md px-2 py-0.5 text-[0.875rem] font-semibold ${alert ? 'bg-[#ff5a4f] text-ink' : 'bg-white/15'}`}>{STATE[health]}</p>
-      </div>
-      <div className="mt-3 flex items-stretch gap-4">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)_auto] lg:items-center lg:gap-x-8">
+      <div className="flex items-stretch gap-4">
         <div className="relative min-w-0 flex-1">
-          <svg viewBox="0 0 300 90" preserveAspectRatio="none" className="block h-[clamp(3.5rem,10vh,5.5rem)] w-full" aria-hidden="true">
+          <svg viewBox="0 0 300 90" preserveAspectRatio="none" className="block h-20 w-full" aria-hidden="true">
             <line x1="0" x2="300" y1="88" y2="88" stroke="#fff" strokeOpacity="0.25" vectorEffect="non-scaling-stroke" />
             <line x1="0" x2="300" y1={y(ALERT_AT)} y2={y(ALERT_AT)} stroke="#ff8178" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
             <polygon points={`${x(0, history.length)},88 ${line} 300,88`} fill="#f4570b" fillOpacity="0.28" />
@@ -41,19 +37,25 @@ export default function Monitor({ counts, still, onStop, onRestart, onRebuild })
           </svg>
           <p className="absolute bottom-[42%] left-0 text-[0.8125rem] leading-none text-white/75">Alert at {ALERT_AT}</p>
         </div>
-        <p className="w-16 shrink-0 self-end text-right leading-none">
-          <span className="block text-[2rem] font-bold tabular-nums">{queued}</span>
-          <span className="mt-1 block text-[0.8125rem] text-white/75">in queue</span>
-        </p>
+        <div className="flex w-[5.75rem] shrink-0 flex-col items-end justify-between gap-2">
+          <p className={`rounded-md px-2 py-0.5 text-[0.875rem] font-semibold ${alert ? 'bg-[#ff5a4f] text-ink' : 'bg-white/15'}`}>{STATE[health]}</p>
+  <p className="text-right leading-none">
+            <span className="block text-[2rem] font-bold tabular-nums">{queued}</span>
+            <span className="mt-1 block text-[0.8125rem] text-white/75">in queue</span>
+          </p>
+        </div>
       </div>
-      <p className="mt-3 min-h-[2.75em] text-[0.9375rem] leading-snug">{message(counts, still)}</p>
+      <div>
+        <p className="mt-3 lg:mt-0 min-h-[2.75em] text-[0.9375rem] leading-snug">{message(counts, still)}</p>
+        <p className="mt-1 text-[0.8125rem] tabular-nums text-white/75">Simulation. {received} received, {stored} stored, {received - stored - queued - moving} lost.</p>
+        <p className="text-[0.8125rem] tabular-nums text-white/75">Reads answered: {reads.reads}, from memory: {reads.hits}. Reads skip the queue.</p>
+      </div>
       {/* Announced only when the state changes, not on every countdown tick. */}
       <p className="sr-only" role="status">{alert ? 'Alert: the queue is too long.' : STATE[health]}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-0 lg:w-[21rem] lg:whitespace-nowrap lg:flex-nowrap lg:justify-end">
         <button type="button" className="btn btn-dark aria-disabled:opacity-45" aria-disabled={cannotStop} onClick={cannotStop ? undefined : onStop}>Stop a worker</button>
         <button type="button" className={`btn ${down ? 'btn-main' : 'btn-dark'}`} onClick={down ? onRestart : onRebuild}>{down ? 'Restart workers' : 'Rebuild'}</button>
       </div>
-      <p className="mt-3 text-[0.8125rem] tabular-nums text-white/75">Simulation. {received} received, {stored} stored, {received - stored - queued - moving} lost.</p>
-    </section>
+    </div>
   )
 }
