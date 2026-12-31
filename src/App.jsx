@@ -1,5 +1,5 @@
 import Hero from './components/Hero.jsx'
 
 export default function App() {
-  return <main><Hero /></main>
+  return <main id="top"><Hero /></main>
 }

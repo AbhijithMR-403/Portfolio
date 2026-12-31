@@ -1,4 +1,5 @@
 import { GLYPHS } from '../lib/glyphs'
+import { FROM_DISK, FROM_MEMORY } from '../lib/records'
 import { Glyph } from './Glyph'
 
 const STEPS = [['ask', 'Ask'], ['plan', 'Plan'], ['index', 'Index'], ['memory', 'Memory'], ['disk', 'Disk'], ['answer', 'Answer']]
@@ -16,8 +17,15 @@ function message({ step, record, hit }) {
     case 'answer': return hit
       ? 'Found in memory. No walk to the wall, so it was faster.'
       : 'Found on disk. Ask for it again and it comes from memory.'
-    default: return 'Pick a painting. The record keeper finds it the way Postgres does.'
+    default: return 'Pick a painting, then pick it again. See why the second request is faster.'
   }
+}
+
+// The point of the demo: the same request, with and without the walk to the disk.
+function note({ step, hit }) {
+  if (step !== 'answer') return 'Simplified from how Postgres works.'
+  const disk = `Disk: ${FROM_DISK.toFixed(1)} s.`
+  return hit ? `${disk} Memory: ${FROM_MEMORY.toFixed(1)} s. Slowed down to watch.` : `${disk} Slowed down to watch.`
 }
 
 // What goes into Postgres and what comes back.
@@ -34,7 +42,7 @@ function Data({ step, record, hit }) {
         <thead className="text-white/70"><tr><th className="w-10 font-normal">id</th><th className="font-normal">name</th><th className="font-normal">paint</th></tr></thead>
         <tbody><tr className="h-[1.4em] font-semibold">{cells.map((c, i) => <td key={i}>{c}</td>)}</tr></tbody>
       </table>
-      <p className="mt-1 text-white/75">{done ? `1 row, from ${hit ? 'memory' : 'disk'}` : glyph ? 'Waiting for the row' : 'No query yet'}</p>
+      <p className="mt-1 text-white/75">{done ? `1 row, from ${hit ? 'memory' : 'disk'}` : glyph ? `Searching: step ${STEPS.findIndex(([id]) => id === (step === 'load' ? 'disk' : step)) + 1} of ${STEPS.length}` : 'No query yet'}</p>
     </div>
   )
 }
@@ -66,7 +74,7 @@ export default function FindRecord({ found, onAsk }) {
         })}
       </ol>
       <p className="mt-3 min-h-[2.75em] lg:min-h-0 text-[0.9375rem] leading-snug" role="status">{message(found)}</p>
-      <p className="mt-1 text-[0.8125rem] text-white/75">Simplified and slowed down.</p>
+      <p className="mt-1 text-[0.8125rem] tabular-nums text-white/75">{note(found)}</p>
       </div>
       <Data {...found} />
     </div>
