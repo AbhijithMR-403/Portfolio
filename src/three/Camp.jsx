@@ -3,22 +3,17 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import {
-  BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, EdgesGeometry, Float32BufferAttribute, LineBasicMaterial, MeshStandardMaterial,
+  BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, EdgesGeometry, Float32BufferAttribute, LineBasicMaterial,
   Object3D, Quaternion, SRGBColorSpace, Vector3,
 } from 'three'
 import * as C from './campLayout'
+import { M, paint, PAINT, speckle } from './shared'
 import { Caveman, Flame } from './Caveman'
 import { KNEEL, lump, pose, SLEEP, useJoints } from './figure'
 import { GLYPHS } from '../lib/glyphs'
+import { WORKERS } from '../lib/pipeline'
 import { Glyph } from '../components/Glyph'
 
-const mat = (color, extra) => new MeshStandardMaterial({ color, roughness: 0.92, flatShading: true, ...extra })
-const M = {
-  path: mat('#a8743f'), rock: mat('#8d8074'), rockDark: mat('#6a5d54'), rockWarm: mat('#a18a74'),
-  raw: mat('#978c82'), slab: mat('#bfa67c'), wood: mat('#5b3a22'), log: mat('#7a5030'), bone: mat('#eadfc6'),
-  hide: mat('#a06a3c'), hole: mat('#1a100b'),
-  mammoth: mat('#5a3623'), mammothDark: mat('#432719'), leaf: mat('#5f7038'), smoke: mat('#5d534e', { transparent: true, opacity: 0.75 }),
-}
 const planLine = new LineBasicMaterial({ color: '#1f1712', transparent: true, opacity: 0 })
 const ROCKS = [lump(0.5, 1, 0.35, 1), lump(0.5, 1, 0.4, 2), lump(0.5, 2, 0.25, 3), lump(0.5, 1, 0.45, 4)]
 const UP = new Vector3(0, 1, 0)
@@ -56,13 +51,13 @@ function Ground() {
   return (
     <>
       {/* Worn ground where people work. */}
-      {[[-3.2, 0.2, 1.7, 2.7], [2.6, 1.6, 2.5, 1.35], [1.3, -1.1, 2.4, 1.0], [-1.4, 2.3, 1.6, 0.75]].map(([x, z, w, d], i) => (
+      {[[-3.2, 0.2, 1.7, 2.7], [3.2, 1.5, 3.0, 1.4], [1.3, -1.1, 2.4, 1.0], [-1.4, 2.3, 1.6, 0.75], [3.9, -0.1, 1.6, 0.85]].map(([x, z, w, d], i) => (
         <mesh key={i} position={[x, 0.006 + i * 0.003, z]} rotation-x={-Math.PI / 2} scale={[w, d, 1]} material={M.path} receiveShadow><circleGeometry args={[1, 13]} /></mesh>
       ))}
-      {[[-5.0, -0.8, 0.5], [-1.0, -3.0, 0.7], [4.7, -0.55, 0.55], [4.85, 0.35, 0.4], [0.2, 3.2, 0.45], [-5.1, 1.3, 0.4], [-3.0, 3.2, 0.35]].map(([x, z, s], i) => (
+      {[[-5.0, -0.8, 0.5], [-1.0, -3.0, 0.7], [6.2, 0.2, 0.55], [6.3, 2.2, 0.4], [0.2, 3.2, 0.45], [-5.1, 1.3, 0.4], [-3.0, 3.2, 0.35]].map(([x, z, s], i) => (
         <Rock key={i} kind={i % 4} m={i % 2 ? M.rockWarm : M.rock} position={[x, s * 0.12, z]} scale={[s, s * 0.7, s]} rotation-y={i * 1.7} />
       ))}
-      {[[-4.9, 0.6], [4.95, 1.5], [-0.4, 3.1], [5.05, -0.7], [-1.35, -2.75]].map(([x, z], i) => (
+      {[[-4.9, 0.6], [6.1, 1.4], [-0.4, 3.1], [5.7, -0.8], [-1.35, -2.75]].map(([x, z], i) => (
         <group key={i} position={[x, 0, z]} rotation-y={i}>
           {[0, 1, 2, 3, 4].map((k) => <mesh key={k} rotation={[0.45, k * 1.26, 0, 'YXZ']} position-y={0.02} material={M.leaf} castShadow><coneGeometry args={[0.045, 0.62, 4]} /></mesh>)}
         </group>
@@ -105,7 +100,7 @@ const tentShape = (() => {
   g.computeVertexNormals()
   return g
 })()
-function Tent() {
+export function Tent() {
   const tusks = useMemo(() => [-1, 1].map((s) => new CatmullRomCurve3([
     new Vector3(s * 0.44, 0, 0.72), new Vector3(s * 0.47, 0.4, 0.78), new Vector3(s * 0.3, 0.74, 0.66), new Vector3(s * 0.03, 0.88, 0.5),
   ])), [])
@@ -171,13 +166,21 @@ function Chief({ sim, still }) {
   return <Caveman joints={joints} skin={2} hair="grey" fur={1} hold="staff" />
 }
 
-const LOOKS = [{ skin: 0, hair: 'dark', fur: 0 }, { skin: 1, hair: 'brown', fur: 2 }, { skin: 2, hair: 'dark', fur: 1 }]
+const WORKER_BOX = [0.9, 1.2, 1]
+const LOOKS = [{ skin: 0, hair: 'dark', fur: 0 }, { skin: 1, hair: 'brown', fur: 2 }, { skin: 2, hair: 'dark', fur: 1 }, { skin: 1, hair: 'dark', fur: 0 }, { skin: 0, hair: 'brown', fur: 1 }, { skin: 2, hair: 'dark', fur: 2 }]
 function Worker({ index, sim, still }) {
   const joints = useJoints()
   const beat = useRef(index * 0.33)
+  const place = useRef()
+  const here = useRef(index < WORKERS ? 1 : 0)
   useFrame((_, dt) => {
     const { workers, events, health } = sim.current
-    const running = workers[index].running
+    // New workers pop up at their stone; removed ones shrink away.
+    here.current += ((workers[index] ? 1 : 0) - here.current) * ease(dt, 9, still)
+    place.current.visible = here.current > 0.02
+    place.current.scale.setScalar(Math.max(0.01, here.current))
+    if (!place.current.visible) return
+    const running = Boolean(workers[index]?.running)
     const busy = running && events.some((e) => e.worker === index && e.stage === 'working')
     if (!still && busy) beat.current += Math.min(dt, 0.05) * (health === 'recovering' ? 3 : 2)
     if (!running) { pose(joints, SLEEP, ease(dt, 5, still)); return }
@@ -190,21 +193,22 @@ function Worker({ index, sim, still }) {
     }, ease(dt, busy ? 26 : 6, still))
   })
   return (
-    <group>
+    <group ref={place}>
       <group rotation-y={-0.22} scale={1.1}><Caveman joints={joints} {...LOOKS[index]} hold="hammer" /></group>
-      <Rock kind={index} m={M.rockDark} position={[0, 0.13, 0.68]} scale={[0.92, 0.42, 0.6]} rotation-y={index} />
+      <Rock kind={index % 4} m={M.rockDark} position={[0, 0.13, 0.68]} scale={[0.92, 0.42, 0.6]} rotation-y={index} />
     </group>
   )
 }
 
 const smokeShape = lump(0.2, 1, 0.3, 9)
-function SignalFire({ sim, still }) {
+function SignalFire({ sim, still, walk }) {
   const fire = useRef()
   const smoke = useRef()
   const light = useRef()
   const up = useRef(0)
   useFrame(({ clock }, dt) => {
-    const alert = sim.current.health === 'alert'
+    // It also burns at the end of the walk, next to the contact details.
+    const alert = sim.current.health === 'alert' || walk.current > 8.3
     up.current += ((alert ? 1 : 0) - up.current) * ease(dt, 5, still)
     const t = clock.elapsedTime
     const flicker = still ? 1 : 1 + Math.sin(t * 17) * 0.09 + Math.sin(t * 29) * 0.06
@@ -230,30 +234,6 @@ function SignalFire({ sim, still }) {
 
 const MAX_TALLIES = 150
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })
-const PAINT = { red: '#7d3a22', black: '#3a2219' }
-function paint(ctx, glyph, x, y, size, color) {
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.scale(size / 100, size / 100)
-  ctx.fillStyle = color
-  ctx.strokeStyle = color
-  ctx.lineWidth = 6.5
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.fill(new Path2D(glyph.fill))
-  ctx.stroke(new Path2D(glyph.fill))
-  if (glyph.stroke) ctx.stroke(new Path2D(glyph.stroke))
-  ctx.restore()
-}
-function speckle(ctx, w, h, n) {
-  for (let i = 0; i < n; i += 1) {
-    const r = (k) => { const v = Math.sin(i * 91.7 + k * 47.3) * 9871.3; return v - Math.floor(v) }
-    ctx.fillStyle = r(1) > 0.5 ? 'rgba(255,238,205,0.10)' : 'rgba(70,35,15,0.09)'
-    ctx.beginPath()
-    ctx.ellipse(r(2) * w, r(3) * h, 6 + r(4) * 60, 4 + r(5) * 26, r(6) * 3, 0, 7)
-    ctx.fill()
-  }
-}
 
 function useWall(sim) {
   const wall = useMemo(() => {
@@ -380,7 +360,7 @@ function Keeper({ records, still }) {
     const dx = x - p.x
     const dz = z - p.z
     const left = Math.hypot(dx, dz)
-    const move = still ? left : Math.min(left, Math.min(dt, 0.05) * 3.1)
+    const move = still ? left : Math.min(left, Math.min(dt, 0.05) * 3.8)
     if (left > 0.001) { p.x += (dx / left) * move; p.z += (dz / left) * move }
     const walking = !still && left > 0.03
     const heading = walking ? Math.atan2(dx, dz) : { index: -2.2, disk: 2.9 }[step] ?? 0
@@ -399,7 +379,7 @@ function Keeper({ records, still }) {
 }
 
 // Walks in with a question, waits by the fire, and leaves with a copy of the record.
-function User({ records, still, found, compact }) {
+function User({ records, still, found, compact, quiet }) {
   const joints = useJoints()
   const place = useRef()
   const stone = useRef()
@@ -443,8 +423,8 @@ function User({ records, still, found, compact }) {
     <group ref={place}>
       <Caveman joints={joints} skin={1} hair="brown" fur={0} />
       <mesh ref={stone} position={[0, 0.86, 0.42]} castShadow visible={false}><boxGeometry args={[0.44, 0.52, 0.07]} /><meshStandardMaterial roughness={0.95} /></mesh>
-      {glyph && found.step !== 'idle' && (
-        <Html position={[0, 1.78, 0]} zIndexRange={[7, 6]}>
+      {!quiet && glyph && found.step !== 'idle' && (
+        <Html position={[0, compact ? 1.62 : 1.78, 0]} zIndexRange={[7, 6]}>
           <div ref={says} className="user-says" style={{ opacity: 0 }}><Glyph glyph={glyph} className="h-5 w-5" />{found.step === 'answer' ? 'Got it' : `${glyph.name}?`}</div>
         </Html>
       )}
@@ -468,7 +448,7 @@ function CampFire({ still }) {
   )
 }
 
-const MAX = 72
+const MAX = 200
 const rawShape = lump(0.2, 1, 0.28, 12)
 function Stones({ sim, clock, still }) {
   const raw = useRef()
@@ -482,6 +462,7 @@ function Stones({ sim, clock, still }) {
     let nSlabs = 0
     if (clock.current >= BUILD_SECONDS) {
       for (const e of events) {
+        if (nRaw >= MAX || nSlabs >= MAX) break
         const path = { inbound: C.intake[e.lane][e.app], toQueue: C.toQueue[e.app], toWorker: C.toWorker[e.worker], toStore: C.toStore[e.worker] }[e.stage]
         if (!path && e.stage !== 'queued' && e.stage !== 'working') continue
         seen.add(e.id)
@@ -492,7 +473,7 @@ function Stones({ sim, clock, still }) {
           path.getTangentAt(at, t.dir)
           t.turn.setFromAxisAngle(UP, Math.atan2(-t.dir.z, t.dir.x))
           if (e.stage === 'inbound') t.turn.multiply(t.roll.setFromAxisAngle(t.side.set(0, 0, 1), (-at * path.getLength()) / 0.2))
-        } else if (e.stage === 'working') t.target.set(C.WORKER_X[e.worker], 0.42, C.WORKER_Z + 0.68)
+        } else if (e.stage === 'working') t.target.set(C.WORKER_AT[e.worker][0], 0.42, C.WORKER_AT[e.worker][1] + 0.68)
         else C.pileSlot(queue.indexOf(e), t.target)
         let known = shown.current.get(e.id)
         if (!known) { known = { p: t.target.clone(), q: t.turn.clone() }; shown.current.set(e.id, known) }
@@ -540,20 +521,24 @@ const LABELS = [
   { view: 'queue', at: [-0.95, 0.1, 3.0], name: 'Redis', note: 'stones wait here', small: { at: [-1.05, -0.4, 3.35] } },
   { view: 'queue', at: [1.9, -0.05, 3.1], name: 'Workers', note: 'stone carvers in Docker', small: { at: [2.65, -0.4, 3.35] } },
   { view: 'queue', at: [2.35, 2.75, -1.6], name: 'PostgreSQL', note: 'the cave wall keeps every record' },
-  { view: 'queue', at: [5.0, 0.1, 3.0], name: 'AWS', note: 'the land, set up with Terraform', side: 'center', small: { at: [-3.3, 0, 5.7], note: 'set up with Terraform' } },
+  { view: 'queue', at: [4.7, 0.1, 3.7], name: 'AWS', note: 'the land, set up with Terraform', side: 'center', small: { at: [-4.1, 0, 3.8], note: 'set up with Terraform' } },
   { view: 'find', at: [-0.75, 2.3, -1.55], name: 'Index', note: 'says where to look' },
   { view: 'find', at: [0.35, -0.05, 0.0], name: 'Memory', note: 'stones by the fire' },
   { view: 'find', at: [2.3, 2.75, -1.75], name: 'Disk', note: 'the painted wall' },
 ]
 
-export function Camp({ sim, records, clock, still, compact, view, found }) {
+export function Camp({ sim, records, clock, still, compact, view, found, walk, away }) {
   const [built, setBuilt] = useState(false)
   useFrame((_, dt) => {
     const step = Math.min(dt, 0.05)
     clock.current += step
     const now = clock.current
     planLine.opacity = 0.55 * clamp(now / 0.3) * (1 - clamp((now - BUILD_SECONDS + 0.3) / 0.5))
-    if (now >= BUILD_SECONDS && !still) { sim.current.advance(step); records.current.advance(step) }
+    if (now >= BUILD_SECONDS && !still) { 
+      sim.current.advance(step)
+      // Real time, so a slow computer still gets its answer on time.
+      records.current.advance(Math.min(dt, 0.5))
+    }
     if (built !== now >= BUILD_SECONDS) setBuilt(now >= BUILD_SECONDS)
   })
   const part = { clock }
@@ -561,23 +546,23 @@ export function Camp({ sim, records, clock, still, compact, view, found }) {
     <group>
       <Part {...part} order={0}><Ground /></Part>
       <Part {...part} order={2} outline={[5.6, 3.4, 1.6]} at={[C.WALL.x, 0, C.WALL.z]}><group position={[-C.WALL.x, 0, -C.WALL.z]}><Cave sim={sim} /></group></Part>
-      <Part {...part} order={3}><Rollers path={C.toQueue[0]} count={9} from={0.25} /><Rollers path={C.toQueue[1]} count={5} from={0.35} /><Rollers path={C.trunk} count={15} from={0.05} /></Part>
+      <Part {...part} order={3}><Rollers path={C.toQueue[0]} count={9} from={0.25} /><Rollers path={C.toQueue[1]} count={5} from={0.35} /><Rollers path={C.trunk} count={18} from={0.05} /></Part>
       {C.TENT_X.map((x, i) => <Part key={x} {...part} order={4 + i} at={[x, 0, C.TENT_Z]} outline={[1.4, 1.5, 1.4]}><Tent /></Part>)}
       <Part {...part} order={5} at={[-4.35, 0, -2.45]} outline={[1.2, 1.8, 1.8]}><group rotation-y={0.55} scale={0.95}><Mammoth still={still} /></group></Part>
       <Part {...part} order={6} at={C.PILE} outline={[1.3, 0.6, 0.9]}>
         {[-0.72, 0.72].map((x, i) => <Rock key={x} kind={i} m={M.rockDark} position={[x * 0.98, 0.15, -0.28]} scale={[0.36, 0.62, 0.42]} />)}
         {[-0.45, 0, 0.45].map((x, i) => <Rock key={x} kind={i + 1} m={M.rock} position={[x, 0.12, -0.42]} scale={[0.5, 0.5, 0.3]} />)}
       </Part>
-      <Part {...part} order={7} at={[-4.55, 0, 2.55]} outline={[0.9, 0.8, 0.9]}><SignalFire sim={sim} still={still} /></Part>
+      <Part {...part} order={7} at={[-4.55, 0, 2.55]} outline={[0.9, 0.8, 0.9]}><SignalFire sim={sim} still={still} walk={walk} /></Part>
       <Part {...part} order={8} at={[-1.95, 0, -2.1]} outline={[0.8, 1.6, 0.8]}>
         <Rock kind={2} m={M.rockDark} position-y={0.2} scale={[1.15, 0.72, 1]} />
         <group position-y={0.44} rotation-y={-0.35} scale={1.1}><Chief sim={sim} still={still} /></group>
       </Part>
-      {C.WORKER_X.map((x, i) => <Part key={x} {...part} order={8.4 + i * 0.5} at={[x, 0, C.WORKER_Z]} outline={[0.9, 1.2, 1]}><Worker index={i} sim={sim} still={still} /></Part>)}
+      {C.WORKER_AT.map(([x, z], i) => <Part key={x} {...part} order={8.4 + Math.min(i, 2) * 0.5} at={[x, 0, z]} outline={i < WORKERS ? WORKER_BOX : undefined}><Worker index={i} sim={sim} still={still} /></Part>)}
       <Part {...part} order={9.5}><IndexStone /><Memory records={records} /><CampFire still={still} /></Part>
-      <Part {...part} order={10}><Keeper records={records} still={still} /><User records={records} still={still} found={found} compact={compact} /></Part>
+      <Part {...part} order={10}><Keeper records={records} still={still} /><User records={records} still={still} found={found} compact={compact} quiet={away} /></Part>
       <Stones sim={sim} clock={clock} still={still} />
-      {LABELS.map(({ small, view: when, ...l }) => <Label key={l.name} {...l} {...(compact && when === 'queue' ? { note: null, ...small } : null)} show={built && when === view} />)}
+      {LABELS.map(({ small, view: when, ...l }) => <Label key={l.name} {...l} {...(compact && when === 'queue' ? { note: null, ...small } : null)} show={built && !away && when === view} />)}
     </group>
   )
 }

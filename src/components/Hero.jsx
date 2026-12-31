@@ -2,7 +2,11 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { createPipeline } from '../lib/pipeline'
 import { createRecords } from '../lib/records'
 import FindRecord from './FindRecord'
+import Chapters from './Chapters'
+import Menu from './Menu'
 import Monitor from './Monitor'
+import SceneGuard, { canDraw } from './SceneGuard'
+import { useJourney } from './useJourney'
 import Panel from './Panel'
 import { person } from '../content'
 
@@ -28,6 +32,9 @@ export default function Hero() {
   const records = useRef(null)
   if (!records.current) records.current = createRecords()
   const area = useRef()
+  const name = useRef()
+  const { walk, stop } = useJourney(area, compact)
+  const [drawable, setDrawable] = useState(canDraw)
   const [view, setView] = useState('queue')
   const [found, setFound] = useState(() => records.current.view())
   const [active, setActive] = useState(true)
@@ -67,35 +74,46 @@ export default function Hero() {
   const rebuild = act(() => { sim.current = createPipeline({ autoRestart: !still }); clock.current = still ? 99 : 0 }, 20)
 
   return (
-    <section ref={area} className="hero relative isolate overflow-hidden pt-20 lg:h-[100svh] lg:min-h-[42rem] lg:pt-0">
-      <div className="sun" aria-hidden="true" />
-      {/* The name sits behind the scene, so the cave rises in front of it. */}
-      <h1 className="hero-name relative px-5 lg:absolute lg:inset-x-0 lg:top-[2vh] lg:px-0 lg:text-center">{person.name}</h1>
-
-      <div className="pointer-events-none relative z-20 mt-5 px-5 lg:absolute lg:left-[4vw] lg:top-[calc(3.5vh+min(14.6vw,25vh)*0.98)] lg:mt-0 lg:w-[18rem] lg:px-0">
-        <p className="text-[1.375rem] font-semibold leading-tight lg:text-[1.5rem]">{person.role}</p>
-        <p className="mt-3 max-w-[36ch] leading-relaxed text-soft lg:leading-snug">{person.intro}</p>
-        <div className="pointer-events-auto mt-5 flex flex-wrap gap-3">
-          <a className="btn btn-main" href="#work">See my work</a>
-          <a className="btn btn-quiet" href={`mailto:${person.email}`}>Email me</a>
+    <div ref={area} className={`journey ${drawable ? '' : 'journey-flat'}`}>
+      <Menu stop={stop} />
+      <div className="stage">
+        <div className="sky" aria-hidden="true"><div className="sun" /><div className="sky-dusk" /><div className="sky-night" /></div>
+        {/* The name sits behind the scene and sinks behind the mountains as the walk begins. */}
+        <h1 ref={name} className="hero-name absolute inset-x-5 top-9 md:top-0 lg:inset-x-0 lg:top-[2vh] lg:text-center"><span>{person.name}</span></h1>
+        <div className="absolute inset-0">
+          {drawable && (
+            <SceneGuard onFail={() => setDrawable(false)}>
+              <Suspense fallback={null}><Scene name={name} walk={walk} away={stop > 0} sim={sim} records={records} view={view} found={found} clock={clock} active={active} still={still} compact={compact} crew={counts.crew} version={`${counts.received}-${counts.running}-${counts.crew}-${counts.stored}-${found.record}-${found.step}-${view}-${stop}`} /></Suspense>
+            </SceneGuard>
+          )}
         </div>
       </div>
 
-      <div className="hero-scene relative z-10 mt-2 h-[25rem] md:h-[36rem] lg:absolute lg:inset-0 lg:m-0 lg:h-auto">
-        <Suspense fallback={null}><Scene sim={sim} records={records} view={view} found={found} clock={clock} active={active} still={still} compact={compact} version={`${counts.received}-${counts.running}-${counts.stored}-${found.record}-${found.step}-${view}`} /></Suspense>
+      <div className="hero">
+        <div className="hero-words">
+          <p className="text-[1.375rem] font-semibold leading-tight lg:text-[1.5rem]">{person.role}</p>
+          <p className="mt-3 max-w-[36ch] leading-relaxed text-soft lg:leading-snug">{drawable ? person.intro : person.plainIntro}</p>
+          <div className="pointer-events-auto mt-5 flex flex-wrap gap-3">
+            <a className="btn btn-main" href="#work">See my work</a>
+            <a className="btn btn-quiet" href={`mailto:${person.email}`}>Email me</a>
+          </div>
+        </div>
+        <div data-panel className="hero-panel">
+          {drawable && <Panel
+            view={view} onView={show}
+            queue={<Monitor
+              counts={counts} reads={found} still={still} onRebuild={rebuild}
+              onStop={act(() => sim.current.stopWorker())}
+              onRate={(step) => act(() => sim.current.changeRate(step))()}
+              onCrew={(step) => act(() => (step > 0 ? sim.current.addWorker() : sim.current.removeWorker()))()}
+              onRestart={act(() => sim.current.restartWorkers(), 25)}
+            />}
+            find={<FindRecord found={found} onAsk={ask} />}
+          />}
+        </div>
       </div>
 
-      <div className="relative z-20 px-5 pb-8 lg:absolute lg:inset-x-[4vw] lg:bottom-[3vh] lg:p-0">
-        <Panel
-          view={view} onView={show}
-          queue={<Monitor
-            counts={counts} reads={found} still={still} onRebuild={rebuild}
-            onStop={act(() => sim.current.stopWorker())}
-            onRestart={act(() => sim.current.restartWorkers(), 25)}
-          />}
-          find={<FindRecord found={found} onAsk={ask} />}
-        />
-      </div>
-    </section>
+      <Chapters />
+    </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 
-const TABS = [['queue', 'Queue monitoring'], ['find', 'Find a record']]
+const TABS = [['queue', 'Saving data'], ['find', 'Reading data']]
 
 // Both views stay in the same grid cell, so switching never changes the panel's height.
 export default function Panel({ view, onView, queue, find }) {
@@ -13,7 +13,7 @@ export default function Panel({ view, onView, queue, find }) {
   }
   return (
     <div className="rounded-xl bg-ink p-4 text-white lg:flex lg:gap-6">
-      <div role="tablist" aria-label="What to watch" className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-white/10 p-1 lg:mb-0 lg:w-44 lg:shrink-0 lg:grid-cols-1">
+      <div role="tablist" aria-label="What to watch" className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-white/10 p-1 lg:mb-0 lg:w-40 lg:shrink-0 lg:grid-cols-1">
         {TABS.map(([id, label]) => (
           <button
             key={id} ref={(b) => { buttons.current[id] = b }} type="button" role="tab" id={`tab-${id}`} aria-controls={`view-${id}`}

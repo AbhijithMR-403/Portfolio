@@ -1,6 +1,10 @@
 // How a read works, simplified from PostgreSQL: a user asks, then plan, index, shared buffers, then disk only if needed.
 export const MEMORY_SLOTS = 3
-export const SECONDS = { ask: 2.3, plan: 1.1, index: 1.6, memory: 1.4, disk: 2.2, load: 1.8 }
+export const SECONDS = { ask: 1.2, plan: 0.7, index: 1.1, memory: 0.9, disk: 1.5, load: 1.2 }
+// How long a whole request takes, for the comparison in the panel.
+const total = (...steps) => steps.reduce((sum, s) => sum + SECONDS[s], 0)
+export const FROM_MEMORY = total('ask', 'plan', 'index', 'memory')
+export const FROM_DISK = FROM_MEMORY + total('disk', 'load')
 // While nobody is choosing, users keep asking on their own. Popular records come up more often.
 const AUTO = ['deer', 'bison', 'deer', 'fish', 'bison', 'deer', 'sun', 'fish', 'mammoth', 'sun', 'hunter', 'mammoth']
 const AUTO_PAUSE = 5
@@ -24,7 +28,11 @@ export function createRecords() {
     reads += 1
     if (hit) hits += 1
   }
-  const ask = (id) => { record = id; step = 'ask'; age = 0; hit = false }
+  const ask = (id) => {
+    // Asking again for what is already on its way must not start over.
+    if (id === record && SECONDS[step]) return
+    record = id; step = 'ask'; age = 0; hit = false
+  }
 
   function next() {
     age = 0
