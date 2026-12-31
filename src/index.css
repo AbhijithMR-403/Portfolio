@@ -1,38 +1,47 @@
+@import '@fontsource-variable/archivo/wdth.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* color */
-.bg-primary {
-    background: #0F172A;
+@layer base {
+  html { @apply bg-ground text-ink antialiased; scroll-behavior: smooth; }
+  body { @apply font-sans text-[1.0625rem] leading-relaxed; }
+  h1, h2, h3 { font-stretch: 112%; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 3px solid theme('colors.ink'); outline-offset: 3px; }
 }
 
-.bg-secondery {
-    background: #1E293B;
+@layer components {
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center rounded-lg px-5 font-semibold;
+    transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-main { @apply bg-signal text-ink; }
+  .btn-quiet { @apply bg-ink/10 text-ink; }
+  .btn-dark { @apply bg-white/15 text-white; }
+  .bg-ink :focus-visible { outline-color: #fff; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-main:hover { background-color: #ff6a1f; }
+    .btn-quiet:hover { @apply bg-ink/20; }
+    .btn-dark:hover { @apply bg-white/25; }
+  }
+  .machine-label {
+    @apply pointer-events-none select-none whitespace-nowrap text-[0.875rem] font-semibold leading-tight text-ink;
+  }
+  .machine-label { transition: opacity 300ms ease; }
+  .machine-label small { @apply block text-[0.8125rem] font-normal text-soft; }
 }
 
-.bg-accent {
-    background: #7477FF;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .btn { transition: none; }
 }
 
-.text-accent {
-    color: #7477FF;
-} 
-
-.mobile-nav {
-    @apply block md:hidden fixed top-10 py-2 w-full h-full bg-gray-900 duration-500;
-} 
-
-nav li a {
-    @apply px-4 py-5 text-lg;
-}
-
-nav li a:hover {
-    color: #7477FF;
-}
-
-/* hero */
-h1 {
-    font-family: 'Pacifico', cursive;
-    line-height: 1.5 !important;
+/* Short laptop screens: keep the whole hero, including the monitoring buttons, in view. */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .hero { min-height: 100svh; padding-block: 1.75rem 1.25rem; row-gap: 1rem; }
+  .hero h1 { font-size: 4.25rem; white-space: nowrap; }
+  .hero h1 ~ p { max-width: none; margin-top: 0.75rem; }
+  .hero h1 ~ div { margin-top: 1.25rem; }
 }
