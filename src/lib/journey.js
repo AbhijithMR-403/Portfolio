@@ -1,5 +1,5 @@
 // The walk through the camp. `p` is the position along it: 0 is the first screen, 1 the first stop, and so on.
-export const STOPS = ['hero', 'work', 'webhooks', 'ctpaste', 'navigo', 'ai', 'experience', 'skills', 'community', 'contact']
+export const STOPS = ['hero', 'work', 'webhooks', 'ctpaste', 'navigo', 'ai', 'experience', 'skills', 'learning', 'contact']
 
 export const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 

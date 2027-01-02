@@ -20,20 +20,20 @@ export const links = {
 export const chapters = [
   {
     id: 'work', side: 'left', title: 'I keep systems running in production',
-    text: 'At Saasyway I release and maintain client applications, including their reverse proxies and process management. I work directly with clients in other countries.',
-    facts: [['10+', 'applications deployed and maintained'], ['7+', 'international clients'], ['3', 'projects owned end to end']],
+    text: 'I work across the full application lifecycle, from development and deployment to production maintenance. That includes managing reverse proxies, application processes and server infrastructure, and working directly with international clients.',
+    facts: [['13+', 'applications deployed and maintained'], ['7+', 'international clients'], ['5+', 'mid to large projects built on my own']],
   },
   {
     id: 'webhooks', side: 'right', title: 'Webhooks and payments',
     text: 'At Saasyway I build pipelines that turn incoming webhooks into live analytics, and I connect payment providers to GoHighLevel.',
     groups: [
-      ['Payments', 'Worldpay, Payrix Pro, ACH and eCheck, GIACT'],
+      ['Payments', "Razorpay", 'Worldpay, ACH and eCheck, GIACT'],
       ['Audio', 'A backend that streams radio and transcribes it'],
     ],
   },
   {
     id: 'ctpaste', side: 'left', title: 'CTPaste',
-    text: 'Type in one browser and the text appears in the other. Changes travel over WebSockets, so nobody has to refresh.',
+    text: 'I built this to copy and paste text or files between my laptop and phone quickly. Paste text on one, and it appears on the other over WebSockets, with no refresh.',
     groups: [['Built with', 'Django Channels, Django REST Framework, React']],
     actions: [['Open CTPaste', 'https://ct-paste.vercel.app'], ['See the code', 'https://github.com/AbhijithMR-403/CTPaste']],
   },
@@ -71,17 +71,17 @@ export const chapters = [
       ['Languages', 'Python, SQL, JavaScript, Java, C, C++'],
       ['Backend', 'FastAPI, Litestar, Django, Django Channels, Celery, Redis, WebSockets, REST APIs, microservices'],
       ['Data', 'PostgreSQL, MongoDB, vector databases, SQLAlchemy, Alembic, SQLModel, Pandas, NumPy'],
+      ['AI', 'MCP servers, OpenAI, Google AI Studio, Ollama, ONNX Runtime'],
       ['Cloud and delivery', 'AWS, Google Cloud, Azure, Docker, Terraform, Nginx, Gunicorn, CI/CD, Git'],
       ['Security', 'Role-based access, OAuth2, JWT, Pydantic validation'],
     ],
   },
   {
-    id: 'community', side: 'right', title: 'Learning and community',
-    text: 'I mentored more than 500 students during Code Onam, and I join tech communities in Kerala and across India.',
+    id: 'learning', side: 'right', title: 'Learning and mentoring',
+    text: 'I mentored more than 500 students during Code Onam.',
     groups: [
       ['Writing', '“Deploying Production Django Systems on AWS”, a guide on Medium'],
       ['Practice', '200+ LeetCode problems solved, HackerRank Gold Badge in Python'],
-      ['Communities', 'GDG Cloud Kochi, CNCF Kochi, AWS Community Day, IndiaFOSS, TinkerSpace'],
       ['Education', 'Bachelor of Computer Applications, IGNOU, expected 2028'],
     ],
     actions: [['LeetCode profile', links.leetcode], ['HackerRank profile', links.hackerrank]],

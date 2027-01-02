@@ -20,6 +20,7 @@ function Contact() {
         {[['GitHub', links.github], ['LinkedIn', links.linkedin], ['LeetCode', links.leetcode]].map(([name, href]) => <li key={name}><a className="link" href={href} {...outside}>{name}</a></li>)}
       </ul>
       <p className="mt-3 text-[0.875rem] text-white/70">Outside work: <a className="link" href={links.instagram} {...outside}>Instagram</a></p>
+      <p className="mt-2 border-t border-white/15 pt-3 text-[0.875rem] text-white/70">© 2027 {person.name}</p>
     </>
   )
 }
